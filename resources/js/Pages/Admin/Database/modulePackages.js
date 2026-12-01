@@ -1,0 +1,212 @@
+export const modulePackages = [
+  // HR Management (module_id: 1)
+  {
+    id: 1,
+    package_id: 1,
+    module_id: 1,
+    limitations: [
+      "Up to 20 Employees",
+      "1 Admin Access",
+      "Basic Employee Management",
+      "Basic Attendance Management",
+    ],
+  },
+  {
+    id: 2,
+    package_id: 2,
+    module_id: 1,
+    limitations: [
+      "Up to 50 Employees",
+      "2 Admin Access",
+      "Employee Management",
+      "Attendance & Leave Management",
+      "Basic HR Reports",
+    ],
+  },
+  {
+    id: 3,
+    package_id: 3,
+    module_id: 1,
+    limitations: [
+      "Up to 100 Employees",
+      "5 Admin Access",
+      "Advanced HR Management",
+      "Attendance & Leave Management",
+      "Payroll Management",
+      "Advanced HR Reports",
+    ],
+  },
+  {
+    id: 4,
+    package_id: 4,
+    module_id: 1,
+    limitations: [
+      "Unlimited Employees",
+      "Unlimited Admin Access",
+      "Full HR Management",
+      "Advanced Attendance & Leave",
+      "Payroll Management",
+      "Custom HR Reports",
+      "Priority Support",
+    ],
+  },
+
+  // School Management (module_id: 2)
+  {
+    id: 5,
+    package_id: 1,
+    module_id: 2,
+    limitations: [
+      "Up to 100 Students",
+      "1 Admin Access",
+      "Basic Student Management",
+      "Basic Class Management",
+    ],
+  },
+  {
+    id: 6,
+    package_id: 2,
+    module_id: 2,
+    limitations: [
+      "Up to 300 Students",
+      "2 Admin Access",
+      "Student & Teacher Management",
+      "Class & Subject Management",
+      "Basic Attendance Management",
+    ],
+  },
+  {
+    id: 7,
+    package_id: 3,
+    module_id: 2,
+    limitations: [
+      "Up to 700 Students",
+      "5 Admin Access",
+      "Advanced Student Management",
+      "Examination & Grading",
+      "Fee Management",
+      "Parent Portal",
+      "Advanced Reports",
+    ],
+  },
+  {
+    id: 8,
+    package_id: 4,
+    module_id: 2,
+    limitations: [
+      "Unlimited Students",
+      "Unlimited Admin Access",
+      "Full School Management",
+      "Online Examination",
+      "Fee & Finance Management",
+      "Parent & Student Portals",
+      "Advanced Analytics",
+      "Priority Support",
+    ],
+  },
+
+  // Inventory Management (module_id: 3)
+  {
+    id: 9,
+    package_id: 1,
+    module_id: 3,
+    limitations: [
+      "Up to 100 Products",
+      "1 Warehouse",
+      "1 Admin Access",
+      "Basic Stock Management",
+    ],
+  },
+  {
+    id: 10,
+    package_id: 2,
+    module_id: 3,
+    limitations: [
+      "Up to 500 Products",
+      "2 Warehouses",
+      "2 Admin Access",
+      "Stock In & Stock Out",
+      "Basic Inventory Reports",
+    ],
+  },
+  {
+    id: 11,
+    package_id: 3,
+    module_id: 3,
+    limitations: [
+      "Up to 2,000 Products",
+      "5 Warehouses",
+      "5 Admin Access",
+      "Purchase & Sales Management",
+      "Supplier Management",
+      "Stock Alerts",
+      "Advanced Reports",
+    ],
+  },
+  {
+    id: 12,
+    package_id: 4,
+    module_id: 3,
+    limitations: [
+      "Unlimited Products",
+      "Unlimited Warehouses",
+      "Unlimited Admin Access",
+      "Full Inventory Management",
+      "Multi-Warehouse Transfers",
+      "Advanced Stock Analytics",
+      "Priority Support",
+    ],
+  },
+
+  // Accounting Management (module_id: 4)
+  {
+    id: 13,
+    package_id: 1,
+    module_id: 4,
+    limitations: [
+      "1 Company",
+      "1 Admin Access",
+      "Basic Income & Expense",
+      "Basic Financial Reports",
+    ],
+  },
+  {
+    id: 14,
+    package_id: 2,
+    module_id: 4,
+    limitations: [
+      "1 Company",
+      "2 Admin Access",
+      "Income & Expense Management",
+      "Accounts Receivable & Payable",
+      "Basic Financial Reports",
+    ],
+  },
+  {
+    id: 15,
+    package_id: 3,
+    module_id: 4,
+    limitations: [
+      "Up to 3 Companies",
+      "5 Admin Access",
+      "General Ledger",
+      "Accounts Receivable & Payable",
+      "Tax Management",
+      "Advanced Financial Reports",
+    ],
+  },
+  {
+    id: 16,
+    package_id: 4,
+    module_id: 4,
+    limitations: [
+      "Unlimited Companies",
+      "Unlimited Admin Access",
+      "Full Accounting Management",
+      "Advanced General Ledger",
+      "Multi-Company Accounting",
+      "Tax & Financial Analytics",
+      "Priority Support",
+    ],
+  },
+];
