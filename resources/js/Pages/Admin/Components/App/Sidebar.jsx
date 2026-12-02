@@ -33,6 +33,12 @@ export default function Sidebar() {
         { name: "Invoices", href: "/admin/invoices", icon: TbFileInvoice },
         { name: "Payments", href: "/admin/payments", icon: BiDollar }
       ]
+    },
+    {
+      title: "Inventory Management",
+      children: [
+        { name: "Inventory", href: "/admin/inventory", icon: BiBox },
+      ]
     }
   ]
   return (

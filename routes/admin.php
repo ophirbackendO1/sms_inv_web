@@ -4,6 +4,8 @@ use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 Route::prefix('admin')->group(function () {
+    Route::redirect('/', '/admin/dashboard');
+
     Route::get('login', function () {
         return Inertia::render('Admin/Features/Auth/Login');
     })->name('admin.login.get');
@@ -115,6 +117,24 @@ Route::prefix('admin')->group(function () {
     Route::get('payments/{id}', function (string $id) {
         return Inertia::render('Admin/Features/Payments/View', ['id' => $id]);
     })->name('admin.payments.view');
+
+    Route::prefix('inventory')->group(function () {
+        Route::get('/', function () {
+            return Inertia::render('Admin/Features/Inventory/Index');
+        })->name('admin.inventory');
+
+        Route::get('categories', function () {
+            return Inertia::render('Admin/Features/Inventory/Categories');
+        })->name('admin.inventory.categories');
+
+        Route::get('units', function () {
+            return Inertia::render('Admin/Features/Inventory/Units');
+        })->name('admin.inventory.units');
+
+        Route::get('products', function () {
+            return Inertia::render('Admin/Features/Inventory/Products');
+        })->name('admin.inventory.products');
+    });
 
     Route::get('profile', function () {
         return Inertia::render('Admin/Features/Profile/Index');

@@ -1,7 +1,8 @@
 <?php
 
+use Illuminate\Support\Facades\Route;
 
-use Inertia\Inertia;
+Route::redirect('/', '/admin/dashboard');
 
 require __DIR__.'/admin.php';
 
