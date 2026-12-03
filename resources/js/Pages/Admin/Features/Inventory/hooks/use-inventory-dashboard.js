@@ -7,13 +7,15 @@ export default function useInventoryDashboard() {
   const [date, setDate] = useState(DEFAULT_DASHBOARD_DATE);
   const [categoryId, setCategoryId] = useState("all");
   const [dashboard, setDashboard] = useState(null);
+  const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
 
   const fetchDashboard = useCallback(async () => {
     setLoading(true);
     try {
       const res = await getInventoryDashboard({ date, categoryId });
-      setDashboard(res);
+      setData(res);
+      return res;
     } catch (error) {
       toast.error(error?.message || "Failed to load inventory overview.");
     } finally {
@@ -26,12 +28,10 @@ export default function useInventoryDashboard() {
   }, [fetchDashboard]);
 
   return {
+    data,
     date,
-    setDate,
     categoryId,
-    setCategoryId,
-    dashboard,
     loading,
-    refetch: fetchDashboard,
+    fetchDashboard,
   };
 }
