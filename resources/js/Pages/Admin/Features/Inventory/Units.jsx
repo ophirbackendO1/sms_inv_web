@@ -16,15 +16,16 @@ import useInventoryList from "./hooks/use-inventory-list";
 
 export default function Units() {
   const { setBreadcrumbs } = useBreadcurmbs();
+  const [units, setUnits] = useState([]);
   const [showCreate, setShowCreate] = useState(false);
   const [editingId, setEditingId] = useState(null);
 
   const {
-    data: units,
+    data,
     loading,
     search,
     setSearch,
-    refetch,
+    fetchData,
     handleDelete,
   } = useInventoryList({
     fetcher: getUnits,
@@ -36,12 +37,15 @@ export default function Units() {
   });
 
   useEffect(() => {
+    if (data) {
+      setUnits(data);
+    }
     setBreadcrumbs([
       { label: "Inventory", href: "/admin/inventory" },
       { label: "Units of Measure" },
     ]);
     return () => setBreadcrumbs([]);
-  }, [setBreadcrumbs]);
+  }, [setBreadcrumbs, data]);
 
   return (
     <div className="space-y-4">
@@ -121,14 +125,14 @@ export default function Units() {
       <UnitFormModal
         isOpen={showCreate}
         onClose={() => setShowCreate(false)}
-        onSuccess={refetch}
+        onSuccess={fetchData}
       />
 
       <UnitFormModal
         id={editingId}
         isOpen={editingId !== null}
         onClose={() => setEditingId(null)}
-        onSuccess={refetch}
+        onSuccess={fetchData}
       />
     </div>
   );

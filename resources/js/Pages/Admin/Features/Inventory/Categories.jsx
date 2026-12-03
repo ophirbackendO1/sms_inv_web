@@ -17,15 +17,16 @@ import { formatCreatedTimestamp } from "./libs/utils";
 
 export default function Categories() {
   const { setBreadcrumbs } = useBreadcurmbs();
+  const [categories, setCategories] = useState([]);
   const [showCreate, setShowCreate] = useState(false);
   const [editingId, setEditingId] = useState(null);
 
   const {
-    data: categories,
+    data,
     loading,
     search,
     setSearch,
-    refetch,
+    fetchData,
     handleDelete,
   } = useInventoryList({
     fetcher: getCategories,
@@ -37,12 +38,15 @@ export default function Categories() {
   });
 
   useEffect(() => {
+    if (data) {
+      setCategories(data);
+    }
     setBreadcrumbs([
       { label: "Inventory", href: "/admin/inventory" },
       { label: "Categories" },
     ]);
     return () => setBreadcrumbs([]);
-  }, [setBreadcrumbs]);
+  }, [setBreadcrumbs, data]);
 
   return (
     <div className="space-y-4">
@@ -127,14 +131,14 @@ export default function Categories() {
       <CategoryFormModal
         isOpen={showCreate}
         onClose={() => setShowCreate(false)}
-        onSuccess={refetch}
+        onSuccess={fetchData}
       />
 
       <CategoryFormModal
         id={editingId}
         isOpen={editingId !== null}
         onClose={() => setEditingId(null)}
-        onSuccess={refetch}
+        onSuccess={fetchData}
       />
     </div>
   );
