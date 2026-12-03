@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   BiCalendar,
   BiCube,
@@ -22,22 +22,25 @@ import { formatCurrency, formatSpacedDate } from "./libs/utils";
 export default function Index() {
   const { setBreadcrumbs } = useBreadcurmbs();
   const dateInputRef = useRef(null);
+  const [dashboard, setDashboard] = useState(null);
   const {
+    data,
     date,
-    setDate,
     categoryId,
-    setCategoryId,
-    dashboard,
     loading,
+    fetchDashboard,
   } = useInventoryDashboard();
 
   useEffect(() => {
+    if (data) {
+      setDashboard(data);
+    }
     setBreadcrumbs([
       { label: "Inventory", href: "/admin/inventory" },
       { label: "Dashboard" },
     ]);
     return () => setBreadcrumbs([]);
-  }, [setBreadcrumbs]);
+  }, [setBreadcrumbs,data]);
 
   const summary = dashboard?.summary ?? {
     todaysSale: 0,
