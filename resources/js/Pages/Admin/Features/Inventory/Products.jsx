@@ -39,6 +39,7 @@ import { formatCurrency, isLowStock } from "./libs/utils";
 
 export default function Products() {
   const { setBreadcrumbs } = useBreadcurmbs();
+  const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [showCreate, setShowCreate] = useState(false);
   const [editingId, setEditingId] = useState(null);
@@ -46,13 +47,13 @@ export default function Products() {
   const [pageSize, setPageSize] = useState(10);
 
   const {
-    data: products,
+    data,
     loading,
     search,
     setSearch,
     filters,
     setFilter,
-    refetch,
+    fetchData,
     handleDelete,
   } = useInventoryList({
     fetcher: getProducts,
@@ -75,12 +76,15 @@ export default function Products() {
   }, [search, filters.categoryId, filters.stockStatus]);
 
   useEffect(() => {
+    if (data) {
+      setProducts(data);
+    }
     setBreadcrumbs([
       { label: "Inventory", href: "/admin/inventory" },
       { label: "Products" },
     ]);
     return () => setBreadcrumbs([]);
-  }, [setBreadcrumbs]);
+  }, [setBreadcrumbs, data]);
 
   useEffect(() => {
     getCategories().then(setCategories).catch(() => {});
@@ -324,7 +328,7 @@ export default function Products() {
         isOpen={showCreate}
         categories={categories}
         onClose={() => setShowCreate(false)}
-        onSuccess={refetch}
+        onSuccess={fetchData}
       />
 
       <ProductFormModal
@@ -332,7 +336,7 @@ export default function Products() {
         isOpen={editingId !== null}
         categories={categories}
         onClose={() => setEditingId(null)}
-        onSuccess={refetch}
+        onSuccess={fetchData}
       />
     </div>
   );

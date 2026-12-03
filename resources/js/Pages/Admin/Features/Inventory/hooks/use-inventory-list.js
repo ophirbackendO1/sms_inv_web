@@ -36,6 +36,7 @@ export default function useInventoryList({
     try {
       const res = await fetcherRef.current({ search, ...filters });
       setData(res);
+      return res;
     } catch (error) {
       toast.error(error?.message || "Failed to fetch inventory data.");
     } finally {
@@ -76,7 +77,7 @@ export default function useInventoryList({
     setSearch,
     filters,
     setFilter,
-    refetch: fetchData,
+    fetchData,
     handleDelete,
   };
 }
