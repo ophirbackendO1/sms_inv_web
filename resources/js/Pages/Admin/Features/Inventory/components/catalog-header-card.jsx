@@ -10,6 +10,7 @@ export function CatalogHeaderCard({
   description,
   actionLabel,
   onAction,
+  extraActions = null,
 }) {
   return (
     <Card className="p-5">
@@ -17,21 +18,26 @@ export function CatalogHeaderCard({
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
             <h2 className="text-lg font-bold text-foreground">{title}</h2>
-            <Badge
-              variant="primary"
-              size="sm"
-              rounded="full"
-              className="border border-primary/25"
-            >
-              {countLabel}
-            </Badge>
+            {countLabel && (
+              <Badge
+                variant="primary"
+                size="sm"
+                rounded="full"
+                className="border border-primary/25"
+              >
+                {countLabel}
+              </Badge>
+            )}
           </div>
           <p className="mt-1 text-sm text-muted-foreground">{description}</p>
         </div>
 
-        <Button icon={BiPlus} variant="outline" onClick={onAction}>
-          {actionLabel}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          {extraActions}
+          <Button icon={BiPlus} variant="outline" onClick={onAction}>
+            {actionLabel}
+          </Button>
+        </div>
       </div>
     </Card>
   );

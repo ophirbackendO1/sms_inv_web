@@ -45,3 +45,95 @@ export function validateUnitForm(form) {
   if (!String(form.name ?? "").trim()) errors.name = "Unit name is required.";
   return errors;
 }
+
+export function validateSupplierForm(form) {
+  const errors = {};
+  if (!String(form.name ?? "").trim()) errors.name = "Supplier name is required.";
+  if (!String(form.phone ?? "").trim()) errors.phone = "Phone number is required.";
+  const email = String(form.email ?? "").trim();
+  if (email && !/^\S+@\S+\.\S+$/.test(email)) {
+    errors.email = "Enter a valid email address.";
+  }
+  return errors;
+}
+
+export function validatePurchaseOrderForm(form) {
+  const errors = {};
+  if (!form.supplier_id) errors.supplier_id = "Supplier is required.";
+  if (!String(form.order_date ?? "").trim()) {
+    errors.order_date = "Reference date is required.";
+  }
+  if (!String(form.status ?? "").trim()) {
+    errors.status = "Status is required.";
+  }
+
+  const items = Array.isArray(form.items) ? form.items : [];
+  if (items.length === 0) {
+    errors.items = "Please add at least one product to this purchase order.";
+  } else {
+    const itemErrors = {};
+    items.forEach((item) => {
+      const entry = {};
+      if (!String(item.unit ?? "").trim()) {
+        entry.unit = "UOM is required.";
+      }
+      const qtyErr = validatePositiveOrZeroNumber(item.quantity, "Quantity", false);
+      if (qtyErr) entry.quantity = qtyErr;
+
+      const costErr = validatePositiveOrZeroNumber(item.unit_cost, "Unit cost", true);
+      if (costErr) entry.unit_cost = costErr;
+
+      if (Object.keys(entry).length > 0) {
+        itemErrors[item.product_id] = entry;
+      }
+    });
+    if (Object.keys(itemErrors).length > 0) {
+      errors.itemErrors = itemErrors;
+    }
+  }
+
+  return errors;
+}
+
+export function validateStockAdjustmentForm(form) {
+  const errors = {};
+  if (!String(form.reason ?? "").trim()) {
+    errors.reason = "Reason is required.";
+  }
+
+  const items = Array.isArray(form.items) ? form.items : [];
+  if (items.length === 0) {
+    errors.items = "Please add at least one product to this stock adjustment.";
+  } else {
+    const itemErrors = {};
+    items.forEach((item) => {
+      const entry = {};
+      if (!String(item.unit ?? "").trim()) {
+        entry.unit = "UOM is required.";
+      }
+      const qtyErr = validatePositiveOrZeroNumber(
+        item.counted_qty,
+        "Quantity",
+        true
+      );
+      if (qtyErr) entry.counted_qty = qtyErr;
+
+      const costErr = validatePositiveOrZeroNumber(
+        item.unit_cost,
+        "Unit cost",
+        true
+      );
+      if (costErr) entry.unit_cost = costErr;
+
+      if (Object.keys(entry).length > 0) {
+        itemErrors[item.product_id] = entry;
+      }
+    });
+
+    if (Object.keys(itemErrors).length > 0) {
+      errors.itemErrors = itemErrors;
+    }
+  }
+
+  return errors;
+}
