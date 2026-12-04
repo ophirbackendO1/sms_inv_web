@@ -134,6 +134,28 @@ Route::prefix('admin')->group(function () {
         Route::get('products', function () {
             return Inertia::render('Admin/Features/Inventory/Products');
         })->name('admin.inventory.products');
+
+        Route::get('suppliers', function () {
+            return Inertia::render('Admin/Features/Inventory/Suppliers');
+        })->name('admin.inventory.suppliers');
+
+        Route::get('purchasing', function () {
+            return Inertia::render('Admin/Features/Inventory/Purchasing');
+        })->name('admin.inventory.purchasing');
+
+        Route::get('adjustments', function () {
+            return Inertia::render('Admin/Features/Inventory/Adjustments');
+        })->name('admin.inventory.adjustments');
+
+        Route::prefix('reports')->group(function () {
+            Route::get('sales', function () {
+                return Inertia::render('Admin/Features/Inventory/SalesReport');
+            })->name('admin.inventory.reports.sales');
+
+            Route::get('purchase', function () {
+                return Inertia::render('Admin/Features/Inventory/PurchaseReport');
+            })->name('admin.inventory.reports.purchase');
+        });
     });
 
     Route::get('profile', function () {

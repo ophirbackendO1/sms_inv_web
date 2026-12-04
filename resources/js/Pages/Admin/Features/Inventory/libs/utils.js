@@ -1,12 +1,97 @@
 import { formatCurrency } from "../../../lib/utils";
+import { REPORT_MONTH_OPTIONS } from "./constants";
 
 export { formatCurrency };
+
+export function formatNumber(value) {
+  return (Number(value) || 0).toLocaleString("en-US");
+}
+
+function findMonthOption(month) {
+  return REPORT_MONTH_OPTIONS.find(
+    (item) => item.value === String(month).padStart(2, "0")
+  );
+}
+
+export function formatShortDate(dateStr) {
+  if (!dateStr) return "-";
+  const [year, month, day] = String(dateStr).split("-");
+  if (!year || !month || !day) return dateStr;
+  const monthEntry = findMonthOption(month);
+  return monthEntry ? `${day} ${monthEntry.shortLabel} ${year}` : dateStr;
+}
+
+export function formatMonthYearLabel(monthStr) {
+  if (!monthStr) return "-";
+  const [year, month] = String(monthStr).split("-");
+  if (!year || !month) return monthStr;
+  const monthEntry = findMonthOption(month);
+  return monthEntry ? `${monthEntry.label} ${year}` : monthStr;
+}
 
 export function formatSpacedDate(dateStr) {
   if (!dateStr) return "-";
   const [year, month, day] = String(dateStr).split("-");
   if (!year || !month || !day) return dateStr;
   return `${day} / ${month} / ${year}`;
+}
+
+export function formatDashDate(dateStr) {
+  if (!dateStr) return "-";
+  const [year, month, day] = String(dateStr).split("-");
+  if (!year || !month || !day) return dateStr;
+  return `${day}-${month}-${year}`;
+}
+
+export function nextPurchaseOrderNumber(orders, orderDate) {
+  const compactDate = String(orderDate || "2026-11-30").replaceAll("-", "");
+  const maxNum = orders.reduce((max, item) => {
+    const match = String(item?.po_number ?? "").match(/(\d+)$/);
+    return Math.max(max, match ? Number(match[1]) : 0);
+  }, 0);
+  return `PO-${compactDate}-${String(maxNum + 1).padStart(4, "0")}`;
+}
+
+export function nextStockAdjustmentNumber(adjustments, adjustmentDate) {
+  const compactDate = String(adjustmentDate || "2026-11-30").replaceAll("-", "");
+  const maxNum = adjustments.reduce((max, item) => {
+    const match = String(item?.adjustment_number ?? "").match(/(\d+)$/);
+    return Math.max(max, match ? Number(match[1]) : 0);
+  }, 0);
+  return `ADJ-${compactDate}-${String(maxNum + 1).padStart(4, "0")}`;
+}
+
+export function formatSignedDifference(difference) {
+  const num = Number(difference);
+  if (!Number.isFinite(num) || num === 0) return "0";
+  return num > 0 ? `+${num}` : String(num);
+}
+
+export function calculateItemDifference(countedQty, currentStock) {
+  if (countedQty === "" || countedQty === null || countedQty === undefined) {
+    return 0;
+  }
+  const counted = Number(countedQty);
+  const current = Number(currentStock ?? 0);
+  if (!Number.isFinite(counted) || !Number.isFinite(current)) return 0;
+  return counted - current;
+}
+
+export function downloadCsv(filename, headers, rows) {
+  const escape = (value) => `"${String(value ?? "").replaceAll('"', '""')}"`;
+  const csv = [headers, ...rows]
+    .map((row) => row.map(escape).join(","))
+    .join("\n");
+
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
 }
 
 export function getStockStatus(stock, minLimit) {

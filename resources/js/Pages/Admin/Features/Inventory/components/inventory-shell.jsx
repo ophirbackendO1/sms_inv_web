@@ -6,6 +6,7 @@ import {
   BiFile,
   BiGridAlt,
   BiLayer,
+  BiLineChart,
   BiListCheck,
   BiPurchaseTag,
   BiRuler,
@@ -27,6 +28,8 @@ const DROPDOWN_ITEM_ICONS = {
   categories: BiLayer,
   units: BiRuler,
   products: BiPurchaseTag,
+  "sales-report": BiLineChart,
+  "purchase-report": BiCart,
 };
 
 export default function InventoryShell({ children }) {
@@ -88,7 +91,13 @@ export default function InventoryShell({ children }) {
                   </button>
                 }
               >
-                <div className="min-w-56">
+                <div
+                  className={
+                    item.items.some((subItem) => Boolean(subItem.description))
+                      ? "min-w-56"
+                      : "min-w-44"
+                  }
+                >
                   {item.items.map((subItem) => {
                     const subActive = currentPath === subItem.href;
                     const SubIcon = DROPDOWN_ITEM_ICONS[subItem.key];

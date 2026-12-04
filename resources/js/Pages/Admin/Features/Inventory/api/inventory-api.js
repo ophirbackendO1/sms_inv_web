@@ -1,8 +1,18 @@
 import { inventoryCategories } from "../../../Database/inventoryCategories";
 import { inventoryUnits } from "../../../Database/inventoryUnits";
 import { inventoryProducts } from "../../../Database/inventoryProducts";
+import { inventoryPurchaseOrders } from "../../../Database/inventoryPurchaseOrders";
+import { inventorySalesOrders } from "../../../Database/inventorySalesOrders";
+import { inventorySuppliers } from "../../../Database/inventorySuppliers";
+import { inventoryStockAdjustments } from "../../../Database/inventoryStockAdjustments";
 import { inventoryTransactions } from "../../../Database/inventoryTransactions";
-import { DEFAULT_DASHBOARD_DATE } from "../libs/constants";
+import {
+  ADJUSTMENT_REASONS,
+  DEFAULT_DASHBOARD_DATE,
+  DEFAULT_REPORT_MONTH,
+  DEFAULT_REPORT_MONTH_NUMBER,
+  DEFAULT_REPORT_YEAR,
+} from "../libs/constants";
 import {
   calculateSellingPrice,
   currentTimestamp,
@@ -10,7 +20,9 @@ import {
   getStockStatus,
   isLowStock,
   nextId,
+  nextPurchaseOrderNumber,
   nextSequentialCode,
+  nextStockAdjustmentNumber,
 } from "../libs/utils";
 
 const delay = () => new Promise((resolve) => setTimeout(resolve, 200));
@@ -21,6 +33,16 @@ function findCategory(categoryId) {
 
 function findProduct(productId) {
   return inventoryProducts.find((p) => Number(p.id) === Number(productId)) ?? null;
+}
+
+function findSupplier(supplierId) {
+  return inventorySuppliers.find((s) => Number(s.id) === Number(supplierId)) ?? null;
+}
+
+function findUnitName(unitCode) {
+  const code = String(unitCode ?? "").trim().toLowerCase();
+  const unit = inventoryUnits.find((u) => u.code.toLowerCase() === code);
+  return unit?.name ?? (unitCode || "-");
 }
 
 function enrichProduct(product) {
@@ -318,4 +340,522 @@ export async function destroyProduct(id) {
   if (index === -1) throw new Error("Product not found.");
   inventoryProducts.splice(index, 1);
   return true;
+}
+
+export async function getSuppliers(params = {}) {
+  await delay();
+  const search = typeof params === "string" ? params : params?.search ?? "";
+  return inventorySuppliers
+    .map((supplier) => ({ ...supplier }))
+    .filter((supplier) =>
+      matchesKeyword(
+        [supplier.code, supplier.name, supplier.phone, supplier.email, supplier.address],
+        search
+      )
+    );
+}
+
+export async function getSupplierById(id) {
+  await delay();
+  return findSupplier(id);
+}
+
+export async function storeSupplier(payload) {
+  await delay();
+  const supplier = {
+    id: nextId(inventorySuppliers),
+    code: payload.code
+      ? String(payload.code).trim().toUpperCase()
+      : nextSequentialCode(inventorySuppliers, "code", "SUP-", 4),
+    name: String(payload.name).trim(),
+    phone: String(payload.phone).trim(),
+    email: String(payload.email ?? "").trim(),
+    address: String(payload.address ?? "").trim(),
+    created_at: currentTimestamp(),
+  };
+  inventorySuppliers.push(supplier);
+  return supplier;
+}
+
+export async function updateSupplier(id, payload) {
+  await delay();
+  const index = inventorySuppliers.findIndex((s) => Number(s.id) === Number(id));
+  if (index === -1) throw new Error("Supplier not found.");
+  inventorySuppliers[index] = {
+    ...inventorySuppliers[index],
+    code: payload.code
+      ? String(payload.code).trim().toUpperCase()
+      : inventorySuppliers[index].code,
+    name: String(payload.name).trim(),
+    phone: String(payload.phone).trim(),
+    email: String(payload.email ?? "").trim(),
+    address: String(payload.address ?? "").trim(),
+  };
+  return inventorySuppliers[index];
+}
+
+export async function destroySupplier(id) {
+  await delay();
+  const index = inventorySuppliers.findIndex((s) => Number(s.id) === Number(id));
+  if (index === -1) throw new Error("Supplier not found.");
+  inventorySuppliers.splice(index, 1);
+  return true;
+}
+
+function enrichPurchaseOrder(order) {
+  const supplier = findSupplier(order.supplier_id);
+  const items = (order.items ?? []).map((item) => {
+    const product = findProduct(item.product_id);
+    const quantity = Number(item.quantity) || 0;
+    const unitCost = Number(item.unit_cost) || 0;
+    return {
+      ...item,
+      product_id: Number(item.product_id),
+      product_name: product?.name ?? item.product_name ?? "Unknown Product",
+      sku: product?.sku ?? item.sku ?? "-",
+      current_stock: Number(product?.stock ?? 0),
+      product_image: product?.image ?? "",
+      unit: item.unit || product?.unit || "pcs",
+      quantity,
+      unit_cost: unitCost,
+      subtotal: quantity * unitCost,
+    };
+  });
+
+  const totalAmount = items.reduce((sum, item) => sum + item.subtotal, 0);
+  const totalQuantity = items.reduce((sum, item) => sum + item.quantity, 0);
+
+  return {
+    ...order,
+    supplier,
+    supplier_name: supplier?.name ?? "Unknown Supplier",
+    items,
+    item_count: items.length,
+    total_quantity: totalQuantity,
+    total_amount: totalAmount,
+  };
+}
+
+function applyPurchaseOrderReceipt(order, receivedAt) {
+  (order.items ?? []).forEach((item) => {
+    const product = findProduct(item.product_id);
+    const quantity = Number(item.quantity) || 0;
+    const unitCost = Number(item.unit_cost) || 0;
+
+    if (product) {
+      product.stock = Number(product.stock ?? 0) + quantity;
+    }
+
+    inventoryTransactions.push({
+      id: nextId(inventoryTransactions),
+      type: "PO_RECEIVE",
+      reference_no: order.po_number,
+      product_id: Number(item.product_id),
+      title: product?.name ?? item.product_name ?? "Purchase Receipt",
+      quantity,
+      amount: quantity * unitCost,
+      date: order.order_date,
+      created_at: receivedAt,
+    });
+  });
+}
+
+export async function getPurchaseOrders({
+  search = "",
+  status = "all",
+  date = "",
+  supplierId = "all",
+} = {}) {
+  await delay();
+  return inventoryPurchaseOrders
+    .map(enrichPurchaseOrder)
+    .filter((po) => (status === "all" ? true : po.status === status))
+    .filter((po) => (!date ? true : po.order_date === date))
+    .filter((po) =>
+      supplierId === "all" ? true : Number(po.supplier_id) === Number(supplierId)
+    )
+    .filter((po) =>
+      matchesKeyword(
+        [
+          po.po_number,
+          po.supplier_name,
+          ...po.items.map((item) => item.product_name),
+          ...po.items.map((item) => item.sku),
+        ],
+        search
+      )
+    )
+    .sort((a, b) => {
+      const timeCompare = String(b.created_at).localeCompare(String(a.created_at));
+      return timeCompare !== 0 ? timeCompare : Number(b.id) - Number(a.id);
+    });
+}
+
+export async function getPurchaseOrderById(id) {
+  await delay();
+  const order = inventoryPurchaseOrders.find((po) => Number(po.id) === Number(id));
+  return order ? enrichPurchaseOrder(order) : null;
+}
+
+export async function storePurchaseOrder(payload) {
+  await delay();
+  const orderDate = payload.order_date || DEFAULT_DASHBOARD_DATE;
+  const status = payload.status === "received" ? "received" : "draft";
+  const createdAt = currentTimestamp();
+  const receivedAt = status === "received" ? createdAt : null;
+
+  const order = {
+    id: nextId(inventoryPurchaseOrders),
+    po_number: nextPurchaseOrderNumber(inventoryPurchaseOrders, orderDate),
+    supplier_id: Number(payload.supplier_id),
+    order_date: orderDate,
+    status,
+    created_at: createdAt,
+    received_at: receivedAt,
+    cancelled_at: null,
+    items: (payload.items ?? []).map((item) => ({
+      product_id: Number(item.product_id),
+      unit: String(item.unit || "pcs").trim(),
+      quantity: Number(item.quantity) || 1,
+      unit_cost: Number(item.unit_cost) || 0,
+    })),
+  };
+
+  inventoryPurchaseOrders.push(order);
+  if (status === "received") {
+    applyPurchaseOrderReceipt(order, receivedAt);
+  }
+
+  return enrichPurchaseOrder(order);
+}
+
+export async function receivePurchaseOrder(id) {
+  await delay();
+  const order = inventoryPurchaseOrders.find((po) => Number(po.id) === Number(id));
+  if (!order) throw new Error("Purchase order not found.");
+  if (order.status !== "draft") {
+    throw new Error("Only draft purchase orders can be marked as received.");
+  }
+
+  const receivedAt = currentTimestamp();
+  order.status = "received";
+  order.received_at = receivedAt;
+  applyPurchaseOrderReceipt(order, receivedAt);
+
+  return enrichPurchaseOrder(order);
+}
+
+export async function cancelPurchaseOrder(id) {
+  await delay();
+  const order = inventoryPurchaseOrders.find((po) => Number(po.id) === Number(id));
+  if (!order) throw new Error("Purchase order not found.");
+  if (order.status !== "draft") {
+    throw new Error("Only draft purchase orders can be cancelled.");
+  }
+
+  order.status = "cancelled";
+  order.cancelled_at = currentTimestamp();
+
+  return enrichPurchaseOrder(order);
+}
+
+function getAdjustmentReasonLabel(reason) {
+  return (
+    ADJUSTMENT_REASONS.find((item) => item.value === reason)?.label ??
+    (reason || "-")
+  );
+}
+
+function enrichStockAdjustment(adjustment) {
+  const items = (adjustment.items ?? []).map((item) => {
+    const product = findProduct(item.product_id);
+    const previousStock = Number(item.previous_stock ?? product?.stock ?? 0);
+    const countedQty = Number(item.counted_qty ?? 0);
+    const difference =
+      item.difference !== undefined
+        ? Number(item.difference)
+        : countedQty - previousStock;
+    const unitCost = Number(item.unit_cost ?? product?.cost_price ?? 0);
+
+    return {
+      ...item,
+      product_id: Number(item.product_id),
+      product_name: product?.name ?? item.product_name ?? "Unknown Product",
+      sku: product?.sku ?? item.sku ?? "-",
+      product_image: product?.image ?? "",
+      unit: item.unit || product?.unit || "pcs",
+      previous_stock: previousStock,
+      counted_qty: countedQty,
+      difference,
+      unit_cost: unitCost,
+      subtotal: Math.abs(difference) * unitCost,
+    };
+  });
+
+  const netDifference = items.reduce((sum, item) => sum + item.difference, 0);
+
+  return {
+    ...adjustment,
+    reason_label: getAdjustmentReasonLabel(adjustment.reason),
+    items,
+    item_count: items.length,
+    net_difference: netDifference,
+  };
+}
+
+export async function getStockAdjustments({
+  search = "",
+  reason = "all",
+  date = "",
+} = {}) {
+  await delay();
+  return inventoryStockAdjustments
+    .map(enrichStockAdjustment)
+    .filter((adj) => (reason === "all" ? true : adj.reason === reason))
+    .filter((adj) => (!date ? true : adj.adjustment_date === date))
+    .filter((adj) =>
+      matchesKeyword(
+        [
+          adj.adjustment_number,
+          adj.reason,
+          adj.reason_label,
+          adj.notes,
+          ...adj.items.map((item) => item.product_name),
+          ...adj.items.map((item) => item.sku),
+        ],
+        search
+      )
+    )
+    .sort((a, b) => {
+      const timeCompare = String(b.created_at).localeCompare(String(a.created_at));
+      return timeCompare !== 0 ? timeCompare : Number(b.id) - Number(a.id);
+    });
+}
+
+export async function getStockAdjustmentById(id) {
+  await delay();
+  const adjustment = inventoryStockAdjustments.find(
+    (adj) => Number(adj.id) === Number(id)
+  );
+  return adjustment ? enrichStockAdjustment(adjustment) : null;
+}
+
+export async function storeStockAdjustment(payload) {
+  await delay();
+  const adjustmentDate = payload.adjustment_date || DEFAULT_DASHBOARD_DATE;
+  const createdAt = currentTimestamp();
+  const adjustmentNumber = nextStockAdjustmentNumber(
+    inventoryStockAdjustments,
+    adjustmentDate
+  );
+
+  const items = (payload.items ?? []).map((item) => {
+    const product = findProduct(item.product_id);
+    const previousStock = Number(product?.stock ?? item.current_stock ?? 0);
+    const countedQty = Number(item.counted_qty ?? 0);
+    const difference = countedQty - previousStock;
+    const unitCost = Number(item.unit_cost ?? product?.cost_price ?? 0);
+
+    if (product) {
+      product.stock = countedQty;
+    }
+
+    if (difference !== 0) {
+      inventoryTransactions.push({
+        id: nextId(inventoryTransactions),
+        type: "ADJUSTMENT",
+        reference_no: adjustmentNumber,
+        product_id: Number(item.product_id),
+        title: product?.name ?? item.product_name ?? "Stock Adjustment",
+        quantity: difference,
+        amount: Math.abs(difference) * unitCost,
+        date: adjustmentDate,
+        created_at: createdAt,
+      });
+    }
+
+    return {
+      product_id: Number(item.product_id),
+      unit: String(item.unit || product?.unit || "pcs").trim(),
+      previous_stock: previousStock,
+      counted_qty: countedQty,
+      difference,
+      unit_cost: unitCost,
+    };
+  });
+
+  const adjustment = {
+    id: nextId(inventoryStockAdjustments),
+    adjustment_number: adjustmentNumber,
+    adjustment_date: adjustmentDate,
+    reason: String(payload.reason).trim(),
+    status: "approved",
+    notes: String(payload.notes ?? "").trim(),
+    created_at: createdAt,
+    items,
+  };
+
+  inventoryStockAdjustments.push(adjustment);
+  return enrichStockAdjustment(adjustment);
+}
+
+export async function getSalesReport({
+  customer = "all",
+  categoryId = "all",
+  period = "daily",
+  date = DEFAULT_DASHBOARD_DATE,
+  month = DEFAULT_REPORT_MONTH,
+  year = DEFAULT_REPORT_YEAR,
+} = {}) {
+  await delay();
+
+  const customers = Array.from(
+    new Set(
+      inventorySalesOrders
+        .map((order) => String(order.customer_name ?? "").trim())
+        .filter(Boolean)
+    )
+  ).sort((a, b) => a.localeCompare(b));
+
+  const rows = inventorySalesOrders
+    .flatMap((order) =>
+      (order.items ?? []).map((item, idx) => {
+        const product = findProduct(item.product_id);
+        const category = product ? findCategory(product.category_id) : null;
+        const soldQty = Number(item.sold_qty) || 0;
+        const returnQty = Number(item.return_qty) || 0;
+        const netSold = Math.max(0, soldQty - returnQty);
+        const unitPrice = Number(item.unit_price ?? product?.selling_price ?? 0);
+
+        return {
+          row_key: `${order.id}-${idx}-${item.product_id}`,
+          order_id: order.id,
+          order_date: order.order_date,
+          customer_name: order.customer_name,
+          so_number: order.so_number,
+          product_id: Number(item.product_id),
+          product_name: product?.name ?? item.product_name ?? "Unknown Product",
+          category_id: product?.category_id ?? null,
+          category_name: category?.name ?? "Uncategorized",
+          sold_qty: soldQty,
+          return_qty: returnQty,
+          net_sold: netSold,
+          unit_price: unitPrice,
+          sale_amount: netSold * unitPrice,
+        };
+      })
+    )
+    .filter((row) => {
+      if (period === "daily") {
+        return !date || row.order_date === date;
+      }
+      if (period === "monthly") {
+        return !month || String(row.order_date).startsWith(month);
+      }
+      if (period === "yearly") {
+        return !year || String(row.order_date).startsWith(year);
+      }
+      return true;
+    })
+    .filter((row) => (customer === "all" ? true : row.customer_name === customer))
+    .filter((row) =>
+      categoryId === "all" ? true : Number(row.category_id) === Number(categoryId)
+    )
+    .sort((a, b) => {
+      const dateCompare = String(b.order_date).localeCompare(String(a.order_date));
+      return dateCompare !== 0 ? dateCompare : Number(b.order_id) - Number(a.order_id);
+    });
+
+  const totalSaleAmount = rows.reduce((sum, row) => sum + row.sale_amount, 0);
+
+  return {
+    rows,
+    total_sale_amount: totalSaleAmount,
+    customers,
+  };
+}
+
+export async function getPurchaseReport({
+  supplierId = "all",
+  month = DEFAULT_REPORT_MONTH_NUMBER,
+  year = DEFAULT_REPORT_YEAR,
+} = {}) {
+  await delay();
+
+  const receivedOrders = inventoryPurchaseOrders.filter(
+    (order) => order.status === "received"
+  );
+
+  const years = Array.from(
+    new Set([
+      DEFAULT_REPORT_YEAR,
+      "2025",
+      ...receivedOrders
+        .map((order) => String(order.order_date ?? "").slice(0, 4))
+        .filter((y) => /^\d{4}$/.test(y)),
+    ])
+  ).sort((a, b) => b.localeCompare(a));
+
+  const rows = receivedOrders
+    .filter((order) =>
+      supplierId === "all"
+        ? true
+        : Number(order.supplier_id) === Number(supplierId)
+    )
+    .filter((order) => {
+      const [orderYear, orderMonth] = String(order.order_date ?? "").split("-");
+      if (year && year !== "all" && orderYear !== String(year)) {
+        return false;
+      }
+      if (
+        month &&
+        month !== "all" &&
+        orderMonth !== String(month).padStart(2, "0")
+      ) {
+        return false;
+      }
+      return true;
+    })
+    .sort((a, b) => {
+      const dateCompare = String(b.order_date).localeCompare(String(a.order_date));
+      if (dateCompare !== 0) return dateCompare;
+      const timeCompare = String(b.created_at).localeCompare(String(a.created_at));
+      return timeCompare !== 0 ? timeCompare : Number(b.id) - Number(a.id);
+    })
+    .flatMap((order) => {
+      const supplier = findSupplier(order.supplier_id);
+      return (order.items ?? []).map((item, idx) => {
+        const product = findProduct(item.product_id);
+        const unitCode = item.unit || product?.unit || "pcs";
+        const quantity = Number(item.quantity) || 0;
+        const unitCost = Number(item.unit_cost) || 0;
+
+        return {
+          row_key: `${order.id}-${idx}-${item.product_id}`,
+          order_id: order.id,
+          po_number: order.po_number,
+          order_date: order.order_date,
+          supplier_id: Number(order.supplier_id),
+          supplier_name: supplier?.name ?? "Unknown Supplier",
+          product_id: Number(item.product_id),
+          sku: product?.sku ?? item.sku ?? "-",
+          product_name: product?.name ?? item.product_name ?? "Unknown Product",
+          product_image: product?.image ?? "",
+          unit: unitCode,
+          unit_name: findUnitName(unitCode),
+          quantity,
+          stock_in_hand: Number(product?.stock ?? 0),
+          unit_cost: unitCost,
+          subtotal: quantity * unitCost,
+        };
+      });
+    });
+
+  const totalAmount = rows.reduce((sum, row) => sum + row.subtotal, 0);
+
+  return {
+    rows,
+    total_amount: totalAmount,
+    years,
+  };
 }
